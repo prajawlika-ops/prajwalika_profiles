@@ -876,18 +876,13 @@
     btn.disabled = true;
 
     try {
-      // Look up attendee and verify attendance is marked
-      const { data: att } = await db.from('attendees').select('full_name, attended')
+      // Look up attendee — only check if number exists in DB
+      const { data: att } = await db.from('attendees').select('full_name')
         .or(`mobile_number.eq.${phone},mobile_number.eq.+91${phone},mobile_number.eq.91${phone}`)
         .maybeSingle();
 
       if (!att) {
-        errEl.textContent = 'This number is not in our records. Please mark your attendance at the event first.';
-        return;
-      }
-
-      if (!att.attended) {
-        errEl.textContent = 'You must mark your attendance before filling the profile. Please go to the attendance page first.';
+        errEl.textContent = 'This number is not in our records. Please contact the event organiser.';
         return;
       }
 
