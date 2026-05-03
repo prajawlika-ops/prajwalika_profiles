@@ -297,11 +297,41 @@
     .link-gold    { background: #f5c518; color: #1a1a2e; }
     .link-outline { background: transparent; border: 1.5px solid #2a3f55; color: #7a9ab8; }
 
+    /* ---- View Profile Grid ---- */
+    .view-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .view-item {
+      background: rgba(0,0,0,0.2);
+      border-radius: 8px;
+      padding: 10px 13px;
+    }
+    .view-item.span2 { grid-column: span 2; }
+    .view-item.span3 { grid-column: 1 / -1; }
+    .view-item .vi-label {
+      font-size: 0.7rem;
+      color: #4a6a88;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .view-item .vi-value {
+      color: #c8dff0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .view-item .vi-value.empty { color: #2d4a5e; font-style: italic; font-size: 0.82rem; }
+
     @media (max-width: 580px) {
       .form-row { grid-template-columns: 1fr; }
       .form-row.three { grid-template-columns: 1fr; }
       .topbar { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
       .container { padding: 20px 14px 0; }
+      .view-grid { grid-template-columns: 1fr 1fr; }
+      .view-item.span2, .view-item.span3 { grid-column: 1 / -1; }
     }
   </style>
 </head>
@@ -753,12 +783,52 @@
     <div class="success-wrap">
       <div class="big-check">&#127881;</div>
       <h2>Profile Saved!</h2>
-      <p id="success-msg">Thank you for filling in your profile. Your details have been saved to the Prajwalika family database.</p>
+      <p id="success-msg">Your details have been saved to the Prajwalika family database.</p>
       <div class="success-links">
-        <a href="index.html" class="link-gold">&#9989; Mark Attendance</a>
-        <a href="report.html" class="link-outline">&#128202; View Reports</a>
-        <a href="profile.html" class="link-outline">&#128196; Fill Another</a>
+        <button class="link-gold" style="border:none;cursor:pointer;font-size:0.9rem;font-weight:600;padding:11px 22px;border-radius:10px;" onclick="viewMyProfile()">&#128196; View My Profile</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW MY PROFILE ===== -->
+  <div class="step-panel" id="panel-view">
+    <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h2>&#128100; My Profile</h2>
+        <p id="view-subtitle">Your saved details</p>
+      </div>
+      <button class="btn btn-outline" style="width:auto;padding:9px 20px;" onclick="goToStep(1)">&#9999; Edit Profile</button>
+    </div>
+
+    <!-- Personal -->
+    <div class="card">
+      <div class="card-title">&#128100; Personal Details</div>
+      <div class="view-grid" id="vg-personal"></div>
+    </div>
+    <!-- Family -->
+    <div class="card">
+      <div class="card-title">&#128106; Family Details</div>
+      <div class="view-grid" id="vg-family"></div>
+    </div>
+    <!-- Background -->
+    <div class="card">
+      <div class="card-title">&#127968; Family Background</div>
+      <div class="view-grid" id="vg-background"></div>
+    </div>
+    <!-- Education -->
+    <div class="card">
+      <div class="card-title">&#127891; Education</div>
+      <div class="view-grid" id="vg-education"></div>
+    </div>
+    <!-- Professional -->
+    <div class="card">
+      <div class="card-title">&#128188; Professional</div>
+      <div class="view-grid" id="vg-professional"></div>
+    </div>
+    <!-- Address & Community -->
+    <div class="card">
+      <div class="card-title">&#127968; Address &amp; Community</div>
+      <div class="view-grid" id="vg-community"></div>
     </div>
   </div>
 
@@ -851,9 +921,10 @@
   // ---- Navigation ----
   function showStep(n) {
     document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
-    document.getElementById('panel-' + (n === 'success' ? 'success' : n)).classList.add('active');
+    const panelId = (n === 'success' || n === 'view') ? 'panel-' + n : 'panel-' + n;
+    document.getElementById(panelId).classList.add('active');
 
-    if (n !== 0 && n !== 'success') {
+    if (n !== 0 && n !== 'success' && n !== 'view') {
       document.getElementById('progress-wrap').style.display = 'block';
       document.querySelectorAll('.step-tab').forEach((t, i) => {
         t.classList.remove('active','done');
@@ -1059,6 +1130,80 @@
       btn.innerHTML = '&#128190; Save Profile';
       btn.disabled = false;
     }
+  }
+
+  // ---- View My Profile ----
+  async function viewMyProfile() {
+    const { data: p, error } = await db.from('profiles')
+      .select('*').eq('mobile_number', currentPhone).maybeSingle();
+    if (error || !p) { alert('Could not load profile. Please try again.'); return; }
+
+    document.getElementById('view-subtitle').textContent = p.full_name || '';
+
+    function vi(label, value, span) {
+      const v = (value !== null && value !== undefined && value !== '') ? value : null;
+      return `<div class="view-item${span ? ' ' + span : ''}">
+        <div class="vi-label">${label}</div>
+        <div class="vi-value${v ? '' : ' empty'}">${v || 'Not provided'}</div>
+      </div>`;
+    }
+
+    document.getElementById('vg-personal').innerHTML =
+      vi('Full Name',          p.full_name) +
+      vi('Gender',             p.gender) +
+      vi('Date of Birth',      p.date_of_birth) +
+      vi('Native District',    p.native_district) +
+      vi('Native Village',     p.native_village) +
+      vi('Mobile Number',      p.mobile_number) +
+      vi('Marital Status',     p.marital_status) +
+      vi('Marriage Anniversary', p.marriage_anniversary) +
+      vi('No. of Kids',        p.no_of_kids > 0 ? p.no_of_kids : null) +
+      vi('Kids Names',         p.kids_names, 'span3');
+
+    document.getElementById('vg-family').innerHTML =
+      vi("Father's Name",  p.father_name) +
+      vi("Mother's Name",  p.mother_name) +
+      vi("Spouse's Name",  p.spouse_name);
+
+    document.getElementById('vg-background').innerHTML =
+      vi("Father's Profession",  p.father_profession) +
+      vi("Mother's Profession",  p.mother_profession) +
+      vi("Spouse's Profession",  p.spouse_profession);
+
+    document.getElementById('vg-education').innerHTML =
+      vi('10th School',            p.school_10th) +
+      vi('10th Passout Year',      p.school_10th_year) +
+      vi('',                       null) +
+      vi('Intermediate College',   p.intermediate_college) +
+      vi('Intermediate Passout',   p.intermediate_year) +
+      vi('',                       null) +
+      vi('Graduation Degree',      p.graduation_degree) +
+      vi('Graduation Spec.',       p.graduation_specialization) +
+      vi('Graduation Year',        p.graduation_year) +
+      vi('PG Degree',              p.pg_degree) +
+      vi('PG Specialisation',      p.pg_specialization) +
+      vi('PG Year',                p.pg_year) +
+      vi('Other Higher Studies',   p.other_higher_studies, 'span2') +
+      vi('Year',                   p.other_higher_studies_year);
+
+    document.getElementById('vg-professional').innerHTML =
+      vi('Employed?',         p.is_employed) +
+      vi('Employment Type',   p.employment_type) +
+      vi('',                  null) +
+      vi('Self Employment Details', p.self_employment_details, 'span3') +
+      vi('Company Name',      p.company_name) +
+      vi('Designation (Pvt)', p.private_designation) +
+      vi('',                  null) +
+      vi('Govt Department',   p.govt_department) +
+      vi('Designation (Govt)',p.govt_designation) +
+      vi('',                  null);
+
+    document.getElementById('vg-community').innerHTML =
+      vi('Current Address',        p.current_address, 'span3') +
+      vi('Support Needed from Prajwalika', p.support_needed, 'span3') +
+      vi('Service Can Give to Prajwalika', p.service_can_give, 'span3');
+
+    showStep('view');
   }
 </script>
 </body>

@@ -30,12 +30,17 @@ CREATE TABLE profiles (
 
   -- Education
   school_10th               text,
+  school_10th_year          integer,
   intermediate_college      text,
+  intermediate_year         integer,
   graduation_degree         text,         -- BSc/BCom/BA/BTech/BBA/Polytechnic/Others
   graduation_specialization text,
+  graduation_year           integer,
   pg_degree                 text,         -- MSc/MTech/MCom/MBA/MCA/Others
   pg_specialization         text,
+  pg_year                   integer,
   other_higher_studies      text,
+  other_higher_studies_year integer,
 
   -- Professional
   is_employed               text,         -- Yes / No
